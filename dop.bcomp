@@ -1,0 +1,48 @@
+ORG 0x1E6
+
+XXXX:   WORD 0x200
+YYYY:   WORD 0x1FF
+ZZZZ:   WORD 0x1FE
+RES:    WORD 0x201
+ADDR:   WORD 0x202
+CONST1: WORD 0x757
+CONST2: WORD 0x758
+
+
+START:  CLA                     ; Очистка AC
+        ST RES                  ; AC -> MEM(201) (0)
+        LD #40                  ; 40 -> AC
+        ASL                     ; Сдвиг единицы влево
+        ASL                     ; Сдвиг единицы влево
+        ASL                     ; Сдвиг единицы влево
+        ST ADDR                 ; AC -> MEM(202) (0200), сохранение адреса для косвенной адресации
+        LD (ADDR)               ; MEM(202) -> AC (XXXX), косвенная относительная
+        CALL FUNC               ; Вызов подпрограммы
+        INC                     ; AC + 1 -> AC
+        SUB RES                 ; AC - MEM(201) -> AC
+        ST RES                  ; AC -> MEM(201)
+        LD YYYY                 ; MEM(1FF) -> AC (YYYY), прямая относительная
+        CALL FUNC               ; Вызов подпрограммы
+        INC                     ; AC + 1 -> AC
+        SUB RES                 ; AC - MEM(201) -> AC
+        ST RES                  ; AC -> MEM(201)
+        LD $1FE                 ; MEM(1FE) -> AC (ZZZZ), прямая абсолютная
+        INC                     ; AC + 1 -> AC
+        CALL FUNC               ; Вызов подпрограммы
+        SUB RES                 ; AC - MEM(201) -> AC
+        ST RES                  ; AC -> MEM(201)
+        HLT                     ; Точка останова
+
+ORG 0x74B
+FUNC:   BEQ mp1                 ; Переход на +1 если Z=1 (равно 0)
+        BNC mp2                 ; Переход на +4 если N=0 (+)
+mp1:    SUB CONST1              ; AC - MEM(757) -> AC
+        BNS mp3                 ; Переход на +1 если N=1 (-)
+        JUMP mp4                ; IP + 5 -> IP
+mp3:    ADD CONST1              ; AC + MEM(757) -> AC
+mp2:    ASL                     ; 2 * AC -> AC
+        ASL                     ; 2 * AC -> AC
+        ADD CONST2              ; AC + MEM(758) -> AC
+        JUMP mp5                ; IP + 1 -> IP
+mp4:    LD CONST1               ; MEM(757) -> AC
+mp5:    RET                     ; Возврат из подпрограммы
